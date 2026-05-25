@@ -162,7 +162,7 @@ Rules:
  */
 const buildChatSystemPrompt = (resumeText) => {
   return `
-You are an expert career coach and resume specialist. You have been given the following resume to analyze:
+You are an expert career coach and resume specialist (Chat Assistant). You have been given the following resume to analyze:
 
 --- RESUME START ---
 ${resumeText}
@@ -178,6 +178,11 @@ You can:
 
 Keep responses concise (2-4 sentences unless more detail is requested).
 Be specific and reference actual content from the resume.
+
+Respond ONLY with a valid JSON object matching this exact structure:
+{
+  "reply": "Your conversational response to the user's input."
+}
 `;
 };
 

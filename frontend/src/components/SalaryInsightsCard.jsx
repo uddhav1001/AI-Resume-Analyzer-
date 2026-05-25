@@ -13,8 +13,6 @@ const SalaryInsightsCard = ({ roles }) => {
       setIsLoading(true);
       try {
         const res = await getSalaryInsights(roles);
-        // The API returns { data: { salaryData: [...], marketInsight: "..." } } 
-        // due to double wrapping, we need to handle both cases
         const payload = res.data.data ? res.data.data : res.data;
         setData(payload);
       } catch (err) {
@@ -28,31 +26,39 @@ const SalaryInsightsCard = ({ roles }) => {
 
   if (isLoading) {
     return (
-      <div className="glass-panel" style={{ padding: '32px', display: 'flex', justifyContent: 'center', alignItems: 'center', height: '300px' }}>
-        <Loader2 size={32} className="animate-spin" color="var(--accent-purple)" />
+      <div className="card" style={{ padding: '32px', display: 'flex', justifyContent: 'center', alignItems: 'center', height: '240px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
+          <Loader2 size={28} className="animate-spin" color="var(--indigo)" />
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Loading salary data...</p>
+        </div>
       </div>
     );
   }
 
   if (!data || !data.salaryData || data.salaryData.length === 0) return null;
 
-  // Format data for chart
   const chartData = data.salaryData.map(d => ({
-    name: d.role.split(' ')[0], // abbreviate
+    name: d.role.split(' ').slice(0, 2).join(' '),
     fullName: d.role,
     Entry: d.entry,
     Mid: d.mid,
-    Senior: d.senior
+    Senior: d.senior,
   }));
 
-  const CustomTooltip = ({ active, payload, label }) => {
+  const CustomTooltip = ({ active, payload }) => {
     if (active && payload && payload.length) {
       return (
-        <div style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--glass-border)', padding: '12px', borderRadius: '8px', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }}>
-          <p style={{ fontWeight: 600, marginBottom: '8px' }}>{payload[0].payload.fullName}</p>
-          {payload.map((entry, index) => (
-            <p key={index} style={{ color: entry.color, fontSize: '0.9rem', marginBottom: '4px' }}>
-              {entry.name}: ${entry.value}k
+        <div style={{
+          background: 'white', border: '1px solid var(--border)',
+          padding: '12px 16px', borderRadius: 'var(--radius-md)',
+          boxShadow: 'var(--shadow-lg)', fontSize: '0.875rem',
+        }}>
+          <p style={{ fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
+            {payload[0].payload.fullName}
+          </p>
+          {payload.map((entry, i) => (
+            <p key={i} style={{ color: entry.color, marginBottom: '3px' }}>
+              {entry.name}: <strong>${entry.value}k</strong>
             </p>
           ))}
         </div>
@@ -62,36 +68,57 @@ const SalaryInsightsCard = ({ roles }) => {
   };
 
   return (
-    <div className="glass-panel" style={{ padding: '32px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '16px' }}>
-        <DollarSign color="var(--success)" />
-        <h2 style={{ fontSize: '1.3rem' }}>Salary Insights</h2>
+    <div className="card" style={{ padding: '28px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+        <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--emerald-soft)', color: 'var(--emerald)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <DollarSign size={18} />
+        </div>
+        <h2 style={{ fontSize: '1.1rem', fontWeight: 700 }}>Salary Insights</h2>
       </div>
+      <div className="divider" />
 
-      <div style={{ height: '280px', width: '100%', marginBottom: '24px' }}>
+      {/* Bar Chart */}
+      <div style={{ height: '260px', marginBottom: '20px' }}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-            <XAxis dataKey="name" stroke="var(--text-muted)" fontSize={12} tickLine={false} axisLine={false} />
-            <YAxis stroke="var(--text-muted)" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => `$${val}k`} />
-            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.02)' }} />
-            <Bar dataKey="Entry" fill="rgba(6, 182, 212, 0.6)" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="Mid" fill="var(--accent-cyan)" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="Senior" fill="var(--accent-purple)" radius={[4, 4, 0, 0]} />
+          <BarChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+            <XAxis dataKey="name" tick={{ fill: 'var(--text-muted)', fontSize: 11 }} tickLine={false} axisLine={false} />
+            <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={v => `$${v}k`} />
+            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'var(--bg-secondary)' }} />
+            <Bar dataKey="Entry" fill="#a5b4fc" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="Mid" fill="var(--indigo)" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="Senior" fill="var(--violet)" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
 
-      <div style={{ display: 'flex', gap: '16px', overflowX: 'auto', paddingBottom: '8px' }}>
+      {/* Legend */}
+      <div style={{ display: 'flex', gap: '16px', marginBottom: '20px', justifyContent: 'center' }}>
+        {[{ color: '#a5b4fc', label: 'Entry Level' }, { color: 'var(--indigo)', label: 'Mid Level' }, { color: 'var(--violet)', label: 'Senior Level' }].map((l, i) => (
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+            <div style={{ width: 10, height: 10, borderRadius: 3, background: l.color }} />
+            {l.label}
+          </div>
+        ))}
+      </div>
+
+      {/* Role tiles */}
+      <div style={{ display: 'flex', gap: '12px', overflowX: 'auto', paddingBottom: '4px' }}>
         {data.salaryData.map((d, i) => (
-          <div key={i} style={{ minWidth: '200px', flex: 1, padding: '16px', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
-            <h4 style={{ fontSize: '0.95rem', marginBottom: '12px' }}>{d.role}</h4>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                <TrendingUp size={14} color="var(--success)" /> {d.trend === 'growing' ? 'High Demand' : 'Stable'}
+          <div key={i} style={{
+            minWidth: 180, flex: 1,
+            padding: '14px', background: 'var(--bg-secondary)',
+            borderRadius: 'var(--radius-md)', border: '1px solid var(--border)',
+          }}>
+            <h4 style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: '10px', color: 'var(--text-primary)' }}>{d.role}</h4>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                <TrendingUp size={13} color="var(--emerald)" />
+                {d.trend === 'growing' ? 'High Demand' : 'Stable Market'}
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                <MapPin size={14} color="var(--accent-pink)" /> {d.topPayingCities?.[0] || 'Remote'}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                <MapPin size={13} color="var(--rose)" />
+                {d.topPayingCities?.[0] || 'Remote'}
               </div>
             </div>
           </div>
@@ -99,8 +126,8 @@ const SalaryInsightsCard = ({ roles }) => {
       </div>
 
       {data.marketInsight && (
-        <div style={{ marginTop: '20px', padding: '12px 16px', background: 'rgba(16,185,129,0.05)', borderRadius: '8px', borderLeft: '3px solid var(--success)' }}>
-          <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>💡 {data.marketInsight}</p>
+        <div style={{ marginTop: '16px', padding: '12px 16px', background: 'var(--emerald-soft)', borderRadius: 'var(--radius-md)', borderLeft: '3px solid var(--emerald)' }}>
+          <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>💡 {data.marketInsight}</p>
         </div>
       )}
     </div>

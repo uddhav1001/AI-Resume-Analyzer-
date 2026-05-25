@@ -4,9 +4,9 @@ import { getATSBreakdown } from '../services/api';
 import toast from 'react-hot-toast';
 
 const StatusIcon = ({ status }) => {
-  if (status === 'good') return <TrendingUp size={16} color="var(--success)" />;
-  if (status === 'poor') return <TrendingDown size={16} color="var(--danger)" />;
-  return <Minus size={16} color="var(--warning)" />;
+  if (status === 'good') return <TrendingUp size={15} color="var(--emerald)" />;
+  if (status === 'poor') return <TrendingDown size={15} color="var(--danger)" />;
+  return <Minus size={15} color="var(--warning)" />;
 };
 
 const ATSBreakdownCard = ({ resumeText, initialScore }) => {
@@ -14,7 +14,16 @@ const ATSBreakdownCard = ({ resumeText, initialScore }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [expanded, setExpanded] = useState(null);
 
-  const statusColor = { good: 'var(--success)', warning: 'var(--warning)', poor: 'var(--danger)' };
+  const statusColor = {
+    good: 'var(--emerald)',
+    warning: 'var(--warning)',
+    poor: 'var(--danger)',
+  };
+  const statusBg = {
+    good: 'var(--emerald-soft)',
+    warning: 'var(--amber-soft)',
+    poor: 'var(--rose-soft)',
+  };
 
   const handleFetch = async () => {
     if (!resumeText) { toast.error('No resume text available'); return; }
@@ -22,88 +31,145 @@ const ATSBreakdownCard = ({ resumeText, initialScore }) => {
     try {
       const res = await getATSBreakdown(resumeText);
       setBreakdown(res.data);
-    } catch (e) {
+    } catch {
       toast.error('Failed to load ATS breakdown');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const getScoreColor = (score) => {
-    if (score >= 75) return 'var(--success)';
-    if (score >= 50) return 'var(--warning)';
+  const score = breakdown?.overallScore ?? initialScore;
+
+  const getScoreColor = (s) => {
+    if (s >= 75) return 'var(--emerald)';
+    if (s >= 50) return 'var(--warning)';
     return 'var(--danger)';
   };
 
+  const getScoreLabel = (s) => {
+    if (s >= 80) return { text: 'Excellent — ATS ready!', bg: 'var(--emerald-soft)', color: 'var(--emerald)' };
+    if (s >= 60) return { text: 'Good — some improvements possible', bg: 'var(--amber-soft)', color: 'var(--amber)' };
+    return { text: 'Needs work to pass ATS filters', bg: 'var(--rose-soft)', color: 'var(--danger)' };
+  };
+
+  const label = getScoreLabel(score);
+  const scoreColor = getScoreColor(score);
+
+  const circumference = 2 * Math.PI * 44;
+  const offset = circumference - (score / 100) * circumference;
+
   return (
-    <div className="glass-panel" style={{ padding: '32px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '16px' }}>
-        <Target color="var(--accent-cyan)" />
-        <h2 style={{ fontSize: '1.3rem' }}>ATS Score Breakdown</h2>
-      </div>
-
-      {/* Overall Score Ring */}
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '28px' }}>
-        <div style={{
-          width: '140px', height: '140px', borderRadius: '50%',
-          border: `8px solid ${getScoreColor(breakdown?.overallScore ?? initialScore)}`,
-          boxShadow: `0 0 30px ${getScoreColor(breakdown?.overallScore ?? initialScore)}40`,
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          background: 'rgba(0,0,0,0.2)',
-        }}>
-          <span style={{ fontSize: '2.8rem', fontWeight: 800, fontFamily: 'var(--font-heading)' }}>
-            {breakdown?.overallScore ?? initialScore}
-          </span>
-          <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>/ 100</span>
+    <div className="card" style={{ padding: '28px' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+        <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--sky-soft)', color: 'var(--sky)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Target size={18} />
         </div>
-        <p style={{ marginTop: '12px', color: 'var(--text-secondary)', fontSize: '0.9rem', textAlign: 'center' }}>
-          {(breakdown?.overallScore ?? initialScore) >= 80 ? '🎉 Excellent! Your resume is ATS-ready.' :
-           (breakdown?.overallScore ?? initialScore) >= 60 ? '⚡ Good, but improvements possible.' :
-           '⚠️ Needs work to pass ATS filters.'}
-        </p>
+        <h2 style={{ fontSize: '1.1rem', fontWeight: 700 }}>ATS Score Breakdown</h2>
+      </div>
+      <div className="divider" />
+
+      {/* Score Ring */}
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '24px', paddingTop: '8px' }}>
+        <div style={{ position: 'relative', width: 120, height: 120 }}>
+          <svg width="120" height="120" style={{ transform: 'rotate(-90deg)' }}>
+            <circle cx="60" cy="60" r="44" fill="none" stroke="var(--border)" strokeWidth="10" />
+            <circle
+              cx="60" cy="60" r="44"
+              fill="none"
+              stroke={scoreColor}
+              strokeWidth="10"
+              strokeDasharray={circumference}
+              strokeDashoffset={offset}
+              strokeLinecap="round"
+              style={{ transition: 'stroke-dashoffset 1s ease' }}
+            />
+          </svg>
+          <div style={{
+            position: 'absolute', inset: 0,
+            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+          }}>
+            <span style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1, fontFamily: 'var(--font-heading)' }}>
+              {score}
+            </span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 500 }}>/100</span>
+          </div>
+        </div>
+        <div style={{
+          marginTop: '14px',
+          padding: '5px 14px',
+          borderRadius: 100,
+          background: label.bg,
+          color: label.color,
+          fontSize: '0.82rem',
+          fontWeight: 600,
+        }}>
+          {label.text}
+        </div>
       </div>
 
-      {/* Sub-scores */}
+      {/* Sub-scores or CTA */}
       {breakdown ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {breakdown.breakdown?.map((item, i) => (
-            <div key={i} style={{ background: 'rgba(255,255,255,0.02)', borderRadius: '12px', overflow: 'hidden', border: '1px solid var(--glass-border)' }}>
+            <div
+              key={i}
+              style={{
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--border)',
+                overflow: 'hidden',
+                background: 'var(--bg-secondary)',
+              }}
+            >
               <div
-                style={{ padding: '14px 16px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}
+                style={{
+                  padding: '12px 14px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                }}
                 onClick={() => setExpanded(expanded === i ? null : i)}
               >
                 <StatusIcon status={item.status} />
-                <span style={{ flex: 1, fontWeight: 500, fontSize: '0.95rem' }}>{item.category}</span>
-                <span style={{ fontWeight: 700, color: statusColor[item.status], minWidth: '38px', textAlign: 'right' }}>{item.score}</span>
-                <div style={{ width: '80px', height: '6px', background: 'rgba(255,255,255,0.08)', borderRadius: '3px', margin: '0 8px' }}>
-                  <div style={{ width: `${item.score}%`, height: '100%', borderRadius: '3px', background: statusColor[item.status], transition: 'width 0.8s ease' }} />
+                <span style={{ flex: 1, fontWeight: 500, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
+                  {item.category}
+                </span>
+                <span style={{ fontWeight: 700, color: statusColor[item.status], fontSize: '0.9rem', minWidth: 30, textAlign: 'right' }}>
+                  {item.score}
+                </span>
+                <div style={{ width: 64, height: 5, background: 'var(--border)', borderRadius: 100, margin: '0 6px' }}>
+                  <div style={{ width: `${item.score}%`, height: '100%', borderRadius: 100, background: statusColor[item.status], transition: 'width 0.8s ease' }} />
                 </div>
                 {expanded === i ? <ChevronUp size={14} color="var(--text-muted)" /> : <ChevronDown size={14} color="var(--text-muted)" />}
               </div>
               {expanded === i && (
-                <div style={{ padding: '0 16px 14px', borderTop: '1px solid var(--glass-border)' }}>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: '1.6', paddingTop: '12px' }}>
+                <div style={{ padding: '10px 14px 14px', borderTop: '1px solid var(--border)' }}>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.86rem', lineHeight: 1.6 }}>
                     💡 {item.tip}
                   </p>
                 </div>
               )}
             </div>
           ))}
+
           {breakdown.topRecommendations?.length > 0 && (
-            <div style={{ marginTop: '16px', padding: '16px', background: 'rgba(6,182,212,0.05)', borderRadius: '12px', border: '1px solid rgba(6,182,212,0.15)' }}>
-              <p style={{ fontWeight: 600, color: 'var(--accent-cyan)', marginBottom: '10px', fontSize: '0.9rem' }}>🚀 Top Recommendations</p>
+            <div style={{ marginTop: '12px', padding: '14px 16px', background: 'var(--sky-soft)', borderRadius: 'var(--radius-md)', border: '1px solid #bae6fd' }}>
+              <p style={{ fontWeight: 700, color: 'var(--sky)', marginBottom: '8px', fontSize: '0.85rem' }}>🚀 Top Recommendations</p>
               {breakdown.topRecommendations.map((r, i) => (
-                <p key={i} style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '6px' }}>• {r}</p>
+                <p key={i} style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '4px' }}>• {r}</p>
               ))}
             </div>
           )}
         </div>
       ) : (
-        <button className="btn btn-outline" style={{ width: '100%' }} onClick={handleFetch} disabled={isLoading}>
-          {isLoading ? <><Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> Analyzing...</> : '🔍 Get Detailed Breakdown'}
+        <button className="btn btn-outline" style={{ width: '100%', justifyContent: 'center' }} onClick={handleFetch} disabled={isLoading}>
+          {isLoading
+            ? <><Loader2 size={16} className="animate-spin" /> Analyzing...</>
+            : '🔍 Get Detailed Breakdown'
+          }
         </button>
       )}
-      <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
     </div>
   );
 };

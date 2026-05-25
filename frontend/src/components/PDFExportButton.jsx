@@ -9,7 +9,6 @@ const PDFExportButton = ({ targetId = 'analysis-report', fileName = 'NexusMatch-
     setIsExporting(true);
     const toastId = toast.loading('Generating PDF...');
     try {
-      // Dynamically import html2pdf to avoid SSR issues
       const html2pdf = (await import('html2pdf.js')).default;
       const element = document.getElementById(targetId);
       if (!element) { toast.error('Report element not found', { id: toastId }); return; }
@@ -17,10 +16,10 @@ const PDFExportButton = ({ targetId = 'analysis-report', fileName = 'NexusMatch-
       const opt = {
         margin: [10, 10, 10, 10],
         filename: `${fileName}-${new Date().toLocaleDateString('en-US').replace(/\//g, '-')}.pdf`,
-        image: { type: 'jpeg', quality: 0.95 },
+        image: { type: 'jpeg', quality: 0.98 },
         html2canvas: {
           scale: 2,
-          backgroundColor: '#0a0a1a',
+          backgroundColor: '#ffffff',
           useCORS: true,
           logging: false,
         },
@@ -29,7 +28,7 @@ const PDFExportButton = ({ targetId = 'analysis-report', fileName = 'NexusMatch-
       };
 
       await html2pdf().set(opt).from(element).save();
-      toast.success('PDF downloaded!', { id: toastId });
+      toast.success('PDF downloaded successfully!', { id: toastId });
     } catch (err) {
       console.error(err);
       toast.error('PDF export failed. Try again.', { id: toastId });
@@ -40,21 +39,20 @@ const PDFExportButton = ({ targetId = 'analysis-report', fileName = 'NexusMatch-
 
   return (
     <button
-      className="btn btn-outline"
+      className="btn btn-secondary btn-sm"
       onClick={handleExport}
       disabled={isExporting}
       id="pdf-export-btn"
       style={{
         display: 'flex', alignItems: 'center', gap: '8px',
-        padding: '10px 20px', fontSize: '0.9rem',
-        borderColor: 'var(--success)', color: 'var(--success)',
+        color: 'var(--emerald)', borderColor: '#a7f3d0',
+        background: 'var(--emerald-soft)'
       }}
     >
       {isExporting
-        ? <><Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> Exporting...</>
-        : <><Download size={16} /> Export PDF</>
+        ? <><Loader2 size={15} className="animate-spin" /> Exporting...</>
+        : <><Download size={15} /> Export PDF</>
       }
-      <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
     </button>
   );
 };

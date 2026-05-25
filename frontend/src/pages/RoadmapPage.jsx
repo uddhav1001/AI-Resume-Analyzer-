@@ -5,14 +5,23 @@ import { generateRoadmap } from '../services/api';
 import { Map, Loader2, ArrowLeft, Target, BookOpen, Code, Video, CheckCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 
-const ResourceIcon = ({ type }) => {
-  switch (type) {
-    case 'course': return <Video size={16} color="var(--accent-purple)" />;
-    case 'project': return <Code size={16} color="var(--accent-pink)" />;
-    case 'practice': return <Target size={16} color="var(--success)" />;
-    default: return <BookOpen size={16} color="var(--accent-cyan)" />;
-  }
+const typeConfig = {
+  course:   { icon: <Video size={16} />,    color: 'var(--indigo)',  bg: 'var(--indigo-soft)'  },
+  project:  { icon: <Code size={16} />,     color: 'var(--violet)',  bg: 'var(--violet-soft)'  },
+  practice: { icon: <Target size={16} />,   color: 'var(--emerald)', bg: 'var(--emerald-soft)' },
+  default:  { icon: <BookOpen size={16} />, color: 'var(--sky)',     bg: 'var(--sky-soft)'     },
 };
+
+const ResourceIcon = ({ type }) => {
+  const cfg = typeConfig[type] || typeConfig.default;
+  return (
+    <div style={{ width: 34, height: 34, borderRadius: 8, background: cfg.bg, color: cfg.color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      {cfg.icon}
+    </div>
+  );
+};
+
+const phaseColors = ['var(--indigo)', 'var(--violet)', 'var(--emerald)', 'var(--sky)'];
 
 const RoadmapPage = () => {
   const { resumeData, rawResumeText } = useResume();
@@ -21,36 +30,34 @@ const RoadmapPage = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (!resumeData || !rawResumeText) {
-      navigate('/upload');
-      return;
-    }
-
+    if (!resumeData || !rawResumeText) { navigate('/upload'); return; }
     const fetchRoadmap = async () => {
       try {
         const topRole = resumeData.roleSuggestions?.[0]?.title;
-        if (!topRole) throw new Error("No target role found");
-        
+        if (!topRole) throw new Error('No target role found');
         const res = await generateRoadmap(rawResumeText, topRole);
         setRoadmap(res.data);
-      } catch (err) {
+      } catch {
         toast.error('Failed to generate roadmap');
         navigate('/analysis');
       } finally {
         setIsLoading(false);
       }
     };
-
     fetchRoadmap();
   }, [resumeData, rawResumeText, navigate]);
 
   if (isLoading) {
     return (
-      <div style={{ minHeight: '80vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-        <Loader2 size={48} className="animate-spin" color="var(--accent-purple)" style={{ marginBottom: '20px' }} />
-        <h2 style={{ marginBottom: '8px' }}>Generating Your Career Roadmap</h2>
-        <p style={{ color: 'var(--text-secondary)' }}>AI is mapping out your journey step-by-step...</p>
-        <style>{`.animate-spin { animation: spin 1s linear infinite; }`}</style>
+      <div style={{ minHeight: '80vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '20px', background: 'var(--bg-secondary)' }}>
+        <div style={{ width: 72, height: 72, borderRadius: 20, background: 'var(--indigo-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Map size={32} color="var(--indigo)" />
+        </div>
+        <div style={{ textAlign: 'center' }}>
+          <h2 style={{ marginBottom: '8px' }}>Building Your Career Roadmap</h2>
+          <p style={{ color: 'var(--text-secondary)' }}>AI is personalizing your step-by-step journey...</p>
+        </div>
+        <Loader2 size={28} className="animate-spin" color="var(--indigo)" />
       </div>
     );
   }
@@ -58,111 +65,143 @@ const RoadmapPage = () => {
   if (!roadmap) return null;
 
   return (
-    <div className="container" style={{ paddingTop: '40px', paddingBottom: '80px' }}>
-      <button onClick={() => navigate('/analysis')} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', marginBottom: '32px', fontSize: '1rem' }}>
-        <ArrowLeft size={18} /> Back to Analysis
-      </button>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '40px' }}>
-        <div style={{ background: 'rgba(124,58,237,0.1)', padding: '16px', borderRadius: '16px' }}>
-          <Map size={32} color="var(--accent-purple)" />
-        </div>
-        <div>
-          <h1 style={{ fontSize: '2.5rem', marginBottom: '4px' }} className="text-gradient">Career Roadmap</h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem' }}>
-            Your personalized path to becoming a <strong style={{ color: 'var(--text-primary)' }}>{roadmap.targetRole}</strong>
-          </p>
-        </div>
-      </div>
-
-      <div className="glass-panel" style={{ padding: '24px', marginBottom: '40px', display: 'flex', gap: '24px', background: 'rgba(255,255,255,0.02)' }}>
-        <div style={{ flex: 1 }}>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '4px' }}>Current Level</p>
-          <p style={{ fontSize: '1.2rem', fontWeight: 600, textTransform: 'capitalize' }}>{roadmap.currentLevel}</p>
-        </div>
-        <div style={{ width: '1px', background: 'var(--glass-border)' }} />
-        <div style={{ flex: 1 }}>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '4px' }}>Estimated Timeline</p>
-          <p style={{ fontSize: '1.2rem', fontWeight: 600 }}>{roadmap.estimatedTimeline}</p>
-        </div>
-        <div style={{ width: '1px', background: 'var(--glass-border)' }} />
-        <div style={{ flex: 2 }}>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '4px' }}>Target Salary Expectation</p>
-          <div style={{ display: 'flex', gap: '12px' }}>
-            <span style={{ fontSize: '0.9rem' }}><span style={{ color: 'var(--text-muted)' }}>Entry:</span> {roadmap.salaryExpectation?.entry}</span>
-            <span style={{ fontSize: '0.9rem' }}><span style={{ color: 'var(--text-muted)' }}>Mid:</span> {roadmap.salaryExpectation?.mid}</span>
+    <div style={{ background: 'var(--bg-secondary)', minHeight: '100vh' }}>
+      {/* Page Header */}
+      <div style={{ background: 'var(--bg-primary)', borderBottom: '1px solid var(--border)', padding: '20px 0' }}>
+        <div className="container">
+          <button
+            onClick={() => navigate('/analysis')}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 500, marginBottom: '16px', fontFamily: 'var(--font-body)' }}
+          >
+            <ArrowLeft size={16} /> Back to Analysis
+          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div style={{ width: 48, height: 48, borderRadius: 14, background: 'linear-gradient(135deg, var(--indigo), var(--violet))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Map size={24} color="white" />
+            </div>
+            <div>
+              <p className="section-label" style={{ marginBottom: 2 }}>Personalized Path</p>
+              <h1 style={{ fontSize: '1.6rem', fontWeight: 800, letterSpacing: '-0.5px' }}>
+                Career Roadmap — <span className="text-gradient">{roadmap.targetRole}</span>
+              </h1>
+            </div>
           </div>
         </div>
       </div>
 
-      <div style={{ position: 'relative', paddingLeft: '32px' }}>
-        {/* Timeline Line */}
-        <div style={{ position: 'absolute', left: '0', top: '0', bottom: '0', width: '4px', background: 'linear-gradient(to bottom, var(--accent-purple), var(--accent-cyan))', borderRadius: '4px' }} />
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '40px' }}>
-          {roadmap.phases.map((phase, idx) => (
-            <div key={idx} style={{ position: 'relative' }}>
-              {/* Timeline Dot */}
-              <div style={{ position: 'absolute', left: '-42px', top: '24px', width: '24px', height: '24px', borderRadius: '50%', background: 'var(--bg-primary)', border: '4px solid var(--accent-purple)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}>
-                <span style={{ color: 'white', fontSize: '0.75rem', fontWeight: 800 }}>{phase.phase}</span>
-              </div>
-
-              <div className="glass-panel glass-panel-hover" style={{ padding: '32px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
-                  <div>
-                    <span style={{ color: 'var(--accent-purple-light)', fontSize: '0.85rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '1px' }}>{phase.duration}</span>
-                    <h2 style={{ fontSize: '1.5rem', marginTop: '4px' }}>{phase.title}</h2>
-                  </div>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px' }}>
-                  <div>
-                    <h4 style={{ color: 'var(--text-secondary)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Target size={16} color="var(--accent-pink)" /> Key Goals
-                    </h4>
-                    <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      {phase.goals.map((g, i) => (
-                        <li key={i} style={{ fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', gap: '10px' }}>
-                          <span style={{ color: 'var(--accent-pink)' }}>•</span> {g}
-                        </li>
-                      ))}
-                    </ul>
-
-                    <h4 style={{ color: 'var(--text-secondary)', marginTop: '24px', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <BookOpen size={16} color="var(--accent-cyan)" /> Skills to Master
-                    </h4>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                      {phase.skills.map(s => (
-                        <span key={s} style={{ background: 'rgba(6,182,212,0.1)', color: 'var(--accent-cyan)', border: '1px solid rgba(6,182,212,0.2)', padding: '4px 12px', borderRadius: '20px', fontSize: '0.85rem' }}>{s}</span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <h4 style={{ color: 'var(--text-secondary)', marginBottom: '12px' }}>Recommended Resources</h4>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                      {phase.resources.map((r, i) => (
-                        <div key={i} style={{ background: 'rgba(255,255,255,0.03)', padding: '12px 16px', borderRadius: '10px', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                          <div style={{ background: 'rgba(255,255,255,0.05)', padding: '8px', borderRadius: '8px' }}>
-                            <ResourceIcon type={r.type} />
-                          </div>
-                          <div>
-                            <p style={{ fontSize: '0.95rem', fontWeight: 500 }}>{r.name}</p>
-                            {r.platform && <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{r.platform}</p>}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px dashed var(--glass-border)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <CheckCircle size={18} color="var(--success)" />
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}><strong>Milestone:</strong> {phase.milestone}</p>
-                </div>
-              </div>
+      <div className="container" style={{ paddingTop: '32px', paddingBottom: '80px' }}>
+        {/* Stats Bar */}
+        <div className="card" style={{ display: 'flex', gap: '0', marginBottom: '36px', overflow: 'hidden' }}>
+          {[
+            { label: 'Current Level', value: roadmap.currentLevel, cap: true },
+            { label: 'Timeline', value: roadmap.estimatedTimeline },
+            { label: 'Entry Salary', value: roadmap.salaryExpectation?.entry },
+            { label: 'Mid Salary', value: roadmap.salaryExpectation?.mid },
+          ].map((stat, i, arr) => (
+            <div key={i} style={{
+              flex: 1, padding: '20px 24px',
+              borderRight: i < arr.length - 1 ? '1px solid var(--border)' : 'none',
+              textAlign: 'center',
+            }}>
+              <p className="section-label" style={{ marginBottom: '6px' }}>{stat.label}</p>
+              <p style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-primary)', textTransform: stat.cap ? 'capitalize' : 'none' }}>
+                {stat.value || '—'}
+              </p>
             </div>
           ))}
+        </div>
+
+        {/* Phase Timeline */}
+        <div style={{ position: 'relative', paddingLeft: '36px' }}>
+          {/* Vertical Line */}
+          <div style={{
+            position: 'absolute', left: 12, top: 24, bottom: 24,
+            width: 2,
+            background: 'linear-gradient(to bottom, var(--indigo), var(--violet), var(--emerald))',
+            borderRadius: 2,
+          }} />
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+            {roadmap.phases.map((phase, idx) => {
+              const color = phaseColors[idx % phaseColors.length];
+              return (
+                <div key={idx} style={{ position: 'relative' }}>
+                  {/* Dot */}
+                  <div style={{
+                    position: 'absolute', left: -42, top: 28,
+                    width: 26, height: 26, borderRadius: '50%',
+                    background: 'white',
+                    border: `3px solid ${color}`,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    boxShadow: `0 0 0 4px ${color}22`,
+                    zIndex: 2,
+                  }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 800, color, fontFamily: 'var(--font-heading)' }}>{phase.phase}</span>
+                  </div>
+
+                  <div className="card" style={{ padding: '28px' }}>
+                    {/* Phase Header */}
+                    <div style={{ marginBottom: '24px' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '6px', display: 'block' }}>
+                        Phase {phase.phase} · {phase.duration}
+                      </span>
+                      <h2 style={{ fontSize: '1.3rem', fontWeight: 800, letterSpacing: '-0.3px' }}>{phase.title}</h2>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '28px' }}>
+                      {/* Goals + Skills */}
+                      <div>
+                        <p className="section-label" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
+                          <Target size={12} /> Key Goals
+                        </p>
+                        <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 24px 0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          {phase.goals.map((g, i) => (
+                            <li key={i} style={{ display: 'flex', gap: '10px', fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                              <span style={{ color, fontWeight: 700, marginTop: 1 }}>→</span>
+                              {g}
+                            </li>
+                          ))}
+                        </ul>
+
+                        <p className="section-label" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
+                          <BookOpen size={12} /> Skills to Master
+                        </p>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                          {phase.skills.map(s => (
+                            <span key={s} className="chip chip-indigo" style={{ fontSize: '0.8rem' }}>{s}</span>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Resources */}
+                      <div>
+                        <p className="section-label" style={{ marginBottom: '12px' }}>Recommended Resources</p>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                          {phase.resources.map((r, i) => (
+                            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: 'var(--bg-secondary)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
+                              <ResourceIcon type={r.type} />
+                              <div>
+                                <p style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--text-primary)' }}>{r.name}</p>
+                                {r.platform && <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{r.platform}</p>}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Milestone */}
+                    <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px dashed var(--border)', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <CheckCircle size={17} color="var(--emerald)" />
+                      <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                        <strong style={{ color: 'var(--text-primary)' }}>Milestone:</strong> {phase.milestone}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

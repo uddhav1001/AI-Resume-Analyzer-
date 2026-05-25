@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
-import { UploadCloud, FileText, Loader2, AlertCircle } from 'lucide-react';
+import { UploadCloud, FileText, Loader2, X, ShieldCheck, Clock, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { uploadAndAnalyzeResume } from '../services/api';
 import { useResume } from '../context/ResumeContext';
@@ -12,9 +12,7 @@ const UploadPage = () => {
   const [file, setFile] = useState(null);
 
   const onDrop = useCallback(acceptedFiles => {
-    if (acceptedFiles.length > 0) {
-      setFile(acceptedFiles[0]);
-    }
+    if (acceptedFiles.length > 0) setFile(acceptedFiles[0]);
   }, []);
 
   const { getRootProps, getInputProps, isDragActive, isDragReject, isDragAccept } = useDropzone({
@@ -22,27 +20,20 @@ const UploadPage = () => {
     accept: {
       'application/pdf': ['.pdf'],
       'application/msword': ['.doc'],
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx']
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
     },
     maxFiles: 1,
-    maxSize: 5 * 1024 * 1024 // 5MB
+    maxSize: 5 * 1024 * 1024,
   });
 
   const handleAnalyze = async () => {
-    if (!file) {
-      toast.error('Please upload a file first');
-      return;
-    }
-
+    if (!file) { toast.error('Please upload a resume file first'); return; }
     setIsLoading(true);
     const toastId = toast.loading('Analyzing your resume with AI...');
-
     try {
       const result = await uploadAndAnalyzeResume(file);
       setResumeData(result.data);
-      if (result.data.fullText) {
-        setRawResumeText(result.data.fullText);
-      }
+      if (result.data.fullText) setRawResumeText(result.data.fullText);
       addToHistory(result.data, file.name);
       toast.success('Analysis complete!', { id: toastId });
       navigate('/analysis');
@@ -54,142 +45,186 @@ const UploadPage = () => {
     }
   };
 
+  const getBorderColor = () => {
+    if (isDragAccept) return 'var(--emerald)';
+    if (isDragReject) return 'var(--danger)';
+    if (isDragActive) return 'var(--indigo)';
+    return 'var(--border)';
+  };
+
+  const getDropBg = () => {
+    if (isDragAccept) return 'var(--emerald-soft)';
+    if (isDragReject) return 'var(--rose-soft)';
+    if (isDragActive) return 'var(--indigo-soft)';
+    return 'var(--bg-secondary)';
+  };
+
+  const trust = [
+    { icon: <ShieldCheck size={16} />, text: 'Your data is never stored' },
+    { icon: <Clock size={16} />, text: 'Analysis in under 10 seconds' },
+    { icon: <Star size={16} />, text: 'Trusted by 10,000+ professionals' },
+  ];
+
   return (
-    <div className="container" style={styles.container}>
-      <div style={styles.header}>
-        <h1 style={{ marginBottom: '16px' }}>Upload Your Resume</h1>
-        <p style={{ color: 'var(--text-secondary)' }}>
-          We support PDF and DOCX files up to 5MB. Your data is secure and never shared.
-        </p>
-      </div>
+    <div style={styles.page}>
+      <div className="container" style={{ maxWidth: 760, paddingTop: '48px', paddingBottom: '80px' }}>
 
-      <div className="glass-panel" style={styles.uploadCard}>
-        <div 
-          {...getRootProps()} 
-          style={{
-            ...styles.dropzone,
-            borderColor: isDragAccept ? 'var(--success)' : isDragReject ? 'var(--danger)' : isDragActive ? 'var(--accent-purple)' : 'var(--glass-border)',
-            background: isDragActive ? 'rgba(124, 58, 237, 0.05)' : 'transparent'
-          }}
-        >
-          <input {...getInputProps()} />
-          
-          {file ? (
-            <div style={styles.fileInfo}>
-              <FileText size={48} color="var(--accent-cyan)" />
-              <div style={{ marginTop: '16px' }}>
-                <h3 style={{ marginBottom: '8px' }}>{file.name}</h3>
-                <p style={{ color: 'var(--text-muted)' }}>{(file.size / 1024 / 1024).toFixed(2)} MB</p>
-              </div>
-              <button 
-                className="btn btn-outline" 
-                style={{ marginTop: '24px', fontSize: '0.9rem', padding: '8px 16px' }}
-                onClick={(e) => { e.stopPropagation(); setFile(null); }}
-              >
-                Remove File
-              </button>
-            </div>
-          ) : (
-            <div style={styles.uploadPrompt}>
-              <UploadCloud size={64} color="var(--accent-purple)" style={{ animation: 'float 3s ease-in-out infinite' }} />
-              <h3 style={{ marginTop: '24px', marginBottom: '8px' }}>
-                {isDragActive ? 'Drop your resume here...' : 'Drag & drop your resume'}
-              </h3>
-              <p style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>
-                or click to browse from your computer
-              </p>
-              <div style={styles.supportedFormats}>
-                Supported: PDF, DOCX
-              </div>
-            </div>
-          )}
+        {/* Header */}
+        <div style={styles.header}>
+          <p className="section-label" style={{ marginBottom: 12 }}>Step 1 of 1</p>
+          <h1 style={styles.title}>Upload Your Resume</h1>
+          <p style={styles.subtitle}>
+            Drag &amp; drop your resume or click to browse. We'll analyze it with AI instantly.
+          </p>
         </div>
 
-        <div style={styles.actionArea}>
-          <button 
-            className="btn btn-primary" 
-            style={{ width: '100%', maxWidth: '400px', height: '56px' }}
-            onClick={handleAnalyze}
-            disabled={!file || isLoading}
+        {/* Upload Card */}
+        <div className="card" style={{ padding: '32px', marginBottom: '24px' }}>
+
+          {/* Dropzone */}
+          <div
+            {...getRootProps()}
+            style={{
+              ...styles.dropzone,
+              borderColor: getBorderColor(),
+              background: getDropBg(),
+              boxShadow: isDragActive ? `0 0 0 4px rgba(79,70,229,0.12)` : 'none',
+            }}
           >
-            {isLoading ? (
-              <><Loader2 size={24} className="animate-spin" style={{ animation: 'spin 1s linear infinite' }} /> Processing NLP Analysis...</>
+            <input {...getInputProps()} />
+
+            {file ? (
+              <div style={styles.fileDisplay}>
+                <div style={styles.fileIconWrap}>
+                  <FileText size={32} color="var(--indigo)" />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{ fontWeight: 600, fontSize: '1rem', color: 'var(--text-primary)', marginBottom: '4px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {file.name}
+                  </p>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                    {(file.size / 1024 / 1024).toFixed(2)} MB · {file.name.split('.').pop().toUpperCase()}
+                  </p>
+                </div>
+                <button
+                  className="btn btn-ghost btn-sm"
+                  style={{ color: 'var(--text-muted)', flexShrink: 0 }}
+                  onClick={e => { e.stopPropagation(); setFile(null); }}
+                  title="Remove file"
+                >
+                  <X size={18} />
+                </button>
+              </div>
             ) : (
-              'Start AI Analysis'
+              <div style={styles.dropContent}>
+                <div style={styles.uploadIconRing}>
+                  <UploadCloud
+                    size={36}
+                    color={isDragActive ? 'var(--indigo)' : 'var(--text-muted)'}
+                    className="animate-float"
+                  />
+                </div>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '8px', color: isDragActive ? 'var(--indigo)' : 'var(--text-primary)' }}>
+                  {isDragActive ? 'Release to upload your resume' : 'Drop your resume here'}
+                </h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '20px' }}>
+                  or <span style={{ color: 'var(--indigo)', fontWeight: 600, cursor: 'pointer' }}>click to browse</span>
+                </p>
+                <span className="badge badge-indigo" style={{ fontSize: '0.78rem' }}>
+                  PDF · DOCX · DOC &nbsp;·&nbsp; Max 5 MB
+                </span>
+              </div>
             )}
-          </button>
+          </div>
+
+          {/* Analyze Button */}
+          <div style={{ marginTop: '24px' }}>
+            <button
+              className="btn btn-primary btn-lg"
+              style={{ width: '100%', justifyContent: 'center', fontWeight: 700 }}
+              onClick={handleAnalyze}
+              disabled={!file || isLoading}
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 size={20} className="animate-spin" />
+                  Running NLP Analysis...
+                </>
+              ) : (
+                <>
+                  <UploadCloud size={20} />
+                  Start AI Analysis
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Trust signals */}
+        <div style={styles.trustRow}>
+          {trust.map((t, i) => (
+            <div key={i} style={styles.trustItem}>
+              <span style={{ color: 'var(--emerald)' }}>{t.icon}</span>
+              <span style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>{t.text}</span>
+            </div>
+          ))}
         </div>
       </div>
-      
-      <style>{`
-        @keyframes spin { 100% { transform: rotate(360deg); } }
-      `}</style>
     </div>
   );
 };
 
 const styles = {
-  container: {
-    maxWidth: '800px',
-    paddingTop: '40px',
-    paddingBottom: '80px',
+  page: { background: 'var(--bg-secondary)', minHeight: '100vh' },
+  header: { textAlign: 'center', marginBottom: '36px' },
+  title: { fontSize: 'clamp(1.8rem, 4vw, 2.5rem)', fontWeight: 800, letterSpacing: '-1px', marginBottom: '12px' },
+  subtitle: { color: 'var(--text-secondary)', fontSize: '1.05rem', maxWidth: 480, margin: '0 auto', lineHeight: 1.7 },
+  dropzone: {
+    border: '2px dashed',
+    borderRadius: 'var(--radius-xl)',
+    transition: 'all 0.25s ease',
+    cursor: 'pointer',
+    overflow: 'hidden',
   },
-  header: {
-    textAlign: 'center',
-    marginBottom: '40px',
-  },
-  uploadCard: {
-    padding: '40px',
+  dropContent: {
+    padding: '60px 32px',
     display: 'flex',
     flexDirection: 'column',
-    gap: '40px',
-  },
-  dropzone: {
-    border: '2px dashed var(--glass-border)',
-    borderRadius: '16px',
-    padding: '60px 20px',
+    alignItems: 'center',
     textAlign: 'center',
-    cursor: 'pointer',
-    transition: 'all 0.3s ease',
-    minHeight: '300px',
+  },
+  uploadIconRing: {
+    width: 80, height: 80, borderRadius: '50%',
+    background: 'var(--bg-card)',
+    border: '2px solid var(--border)',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    marginBottom: '20px',
+    boxShadow: 'var(--shadow-md)',
+  },
+  fileDisplay: {
     display: 'flex',
     alignItems: 'center',
+    gap: '16px',
+    padding: '20px 24px',
+  },
+  fileIconWrap: {
+    width: 56, height: 56,
+    borderRadius: 14,
+    background: 'var(--indigo-soft)',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    flexShrink: 0,
+  },
+  trustRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '12px 24px',
     justifyContent: 'center',
   },
-  uploadPrompt: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-  },
-  fileInfo: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-  },
-  supportedFormats: {
-    fontSize: '0.85rem',
-    color: 'var(--text-muted)',
-    padding: '4px 12px',
-    background: 'rgba(255,255,255,0.05)',
-    borderRadius: '12px',
-  },
-  actionArea: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: '24px',
-  },
-  warningBox: {
+  trustItem: {
     display: 'flex',
     alignItems: 'center',
-    gap: '12px',
-    padding: '12px 20px',
-    background: 'rgba(245, 158, 11, 0.1)',
-    border: '1px solid rgba(245, 158, 11, 0.2)',
-    borderRadius: '8px',
-    color: 'var(--warning)',
-    fontSize: '0.9rem',
-  }
+    gap: '6px',
+  },
 };
 
 export default UploadPage;
